@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<!-- saved from url=(0032)http://127.0.0.1:5500/index.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Гонка — Викторина</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(#b4e7ff, #97d2ff);
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        .game {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* ---------------------------------- ТРЕК ---------------------------------- */
+
+        .track {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 650px;
+            height: 180px;
+            transform: translate(-50%, -45%);
+            background: linear-gradient(#b07a42, #8c5a2a);
+            border-radius: 20px;
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.7), 0 6px 20px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+
+        /* ЛИНИИ НА ДОРОЖКЕ */
+        .line {
+            position: absolute;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.7);
+            left: 0;
+        }
+
+        .line:nth-child(1) { top: 40px; }
+        .line:nth-child(2) { top: 90px; }
+        .line:nth-child(3) { top: 140px; }
+
+        .racer {
+            position: absolute;
+            bottom: 10px;
+            width: 90px;
+            height: 130px;
+            transition: left 0.7s ease-out;
+        }
+
+        #blueRacer { left: 20px; }
+        #redRacer { left: 20px; transform: translateY(-20px); }
+
+        .racer img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: 0.15s;
+        }
+
+        /* ---------------------------------- БОКОВЫЕ ПАНЕЛИ ---------------------------------- */
+
+        .side {
+            width: 23%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .left { left: 0; }
+        .right { right: 0; }
+
+        .team-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            padding: 12px 20px;
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .blue-title { background: #1f75ff; }
+        .red-title { background: #ff4343; }
+
+        .question-box {
+            width: 100%;
+            background: white;
+            padding: 15px;
+            font-size: 1.2em;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .options {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .option:hover {
+            background: #eef7ff;
+            transform: translateY(-3px);
+        }
+
+        .correct {
+            background: #4CAF50 !important;
+            color: white;
+            border-color: #3e8e41 !important;
+        }
+
+        .incorrect {
+            background: #ff3b3b !important;
+            color: white;
+        }
+
+        .score {
+            margin-top: auto;
+            font-size: 1.2em;
+            background: #ffffffc9;
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        .title {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2em;
+            background: white;
+            padding: 10px 40px;
+            border-radius: 15px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+        }
+
+        /* ОТСЧЁТ */
+        #countdown {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 6em;
+            color: white;
+            text-shadow: 0 0 25px black;
+            display: none;
+        }
+
+        /* КНОПКА ЗВУКА */
+        #musicBtn {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            padding: 12px 20px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            border: 2px solid #ccc;
+        }
+
+    </style>
+</head>
+<body>
+
+<audio id="music" src="music.mp3" loop=""></audio>
+
+<button id="musicBtn">🔊 Музыка</button>
+
+<div class="game">
+
+    <div class="title">Гонка — Викторина</div>
+
+    <div id="countdown" style="display: none;">СТАРТ!</div>
+
+    <!-- Левая панель -->
+    <div class="side left">
+        <div class="team-title blue-title">Синяя команда</div>
+        <div id="blueQuestion" class="question-box">Кто главный герой?</div>
+        <div id="blueOptions" class="options"><button class="option">Швабрин</button><button class="option">Петр Гринев</button><button class="option">Пугачев</button></div>
+        <div id="blueScore" class="score">Позиция: 0/10</div>
+    </div>
+
+    <!-- Правая панель -->
+    <div class="side right">
+        <div class="team-title red-title">Красная команда</div>
+        <div id="redQuestion" class="question-box">Кто главный герой?</div>
+        <div id="redOptions" class="options"><button class="option">Пугачев</button><button class="option">Петр Гринев</button><button class="option">Швабрин</button></div>
+        <div id="redScore" class="score">Позиция: 0/10</div>
+    </div>
+
+    <!-- Трек -->
+    <div class="track">
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+
+        <div id="blueRacer" class="racer">
+            <img id="blueImg" src="./Гонка — Викторина_files/blue_stand.png">
+        </div>
+        <div id="redRacer" class="racer">
+            <img id="redImg" src="./Гонка — Викторина_files/red_stand.png">
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+let blueScore = 0;
+let redScore = 0;
+const maxScore = 10;
+let questionIndex = 0;
+
+let gameStarted = false;
+
+document.getElementById("musicBtn").onclick = () => {
+    let music = document.getElementById("music");
+    if (music.paused) {
+        music.play();
+        musicBtn.textContent = "🔉 Музыка";
+    } else {
+        music.pause();
+        musicBtn.textContent = "🔇 Выкл.";
+    }
+};
+
+/* ------------------------- ВОПРОСЫ ------------------------- */
+
+const questions = [
+    {
+        question: "Кто главный герой?",
+        options: ["Петр Гринев", "Швабрин", "Пугачев"],
+        correct: 0
+    },
+    {
+        question: "Кто Маша Миронова?",
+        options: ["Дочь капитана", "Сестра Гринева", "Служанка"],
+        correct: 0
+    },{
+    question: "1. Почему герой отказался целовать руку Пугачёва?",
+    options: [
+      "Не слышал приказа",
+      "Был слишком слаб",
+      "Считал это унижением"
+    ],
+    correct: 2
+  },
+  {
+    question: "2. Как отреагировал Пугачёв на мольбу Савельича?",
+    options: [
+      "Приказал связать старика",
+      "Согласился отпустить героя",
+      "Осмеял его"
+    ],
+    correct: 1
+  },
+  {
+    question: "3. Почему Пугачёв неожиданно приказал казнить самого героя?",
+    options: [
+      "Он был рассержен его словами",
+      "Из-за шёпота Швабрина",
+      "По решению старшин"
+    ],
+    correct: 1
+  },
+  {
+    question: "4. Какие слова повторил Иван Игнатьич, обращаясь к Пугачёву?",
+    options: [
+      "«Мы готовы служить тебе»",
+      "«Ты нам не государь, ты самозванец!»",
+      "«Помилуй нас, добрый атаман»"
+    ],
+    correct: 1
+  },
+  {
+    question: "5. Как реагировал Пугачёв на неповиновение Ивана Игнатьича?",
+    options: [
+      "Приказал его отпустить",
+      "Проявил милосердие",
+      "Подал знак казнить"
+    ],
+    correct: 2
+  },
+  {
+    question: "6. Почему Марья Ивановна не успела уехать из крепости?",
+    options: [
+      "Мятежники окружили крепость утром",
+      "У неё поломалась телега",
+      "Комендант запретил ей уезжать"
+    ],
+    correct: 0
+  },
+  {
+    question: "7. Кто спас героя от казни?",
+    options: [
+      "Иван Игнатьич",
+      "Комендант",
+      "Савельич"
+    ],
+    correct: 2
+  },
+  {
+    question: "8. Кто первым был повешен по приказу Пугачёва?",
+    options: [
+      "Иван Игнатьич",
+      "Комендант",
+      "Швабрин"
+    ],
+    correct: 1
+  },
+  {
+    question: "9. Что стал делать герой, когда его вели к виселице?",
+    options: [
+      "Просить пощады",
+      "Плакать",
+      "Читать молитву"
+    ],
+    correct: 2
+  },
+  {
+    question: "10. Что означало махнуть платком?",
+    options: [
+      "Начать казнь",
+      "Отпустить пленника",
+      "Подать знак войску к отступлению"
+    ],
+    correct: 0
+  },
+  {
+    question: "11. Что произошло с Василисой Егоровной?",
+    options: [
+      "Её освободили",
+      "Её увели к Пугачёву",
+      "Её убили"
+    ],
+    correct: 2
+  },
+  {
+    question: "12. Какую тактику применил комендант при обороне?",
+    options: [
+      "Отправил гонца за помощью",
+      "Вывел войско в степь",
+      "Подпустил врагов и выстрелил картечью"
+    ],
+    correct: 2
+  },
+  {
+    question: "13. Что сделали жители крепости, когда пленных вели по улице?",
+    options: [
+      "Вышли с хлебом и солью",
+      "Спрятались по домам",
+      "Попытались их освободить"
+    ],
+    correct: 0
+  },
+  {
+    question: "14. Кто неожиданно появляется среди старшин Пугачёва и влияет на его решение?",
+    options: [
+      "Отец Герасим",
+      "Швабрин",
+      "Местный купец"
+    ],
+    correct: 1
+  },
+  {
+    question: "15. Как Савельич спасает Петра Гринёва от виселицы?",
+    options: [
+      "Предлагает себя в заложники",
+      "Подкупает казаков",
+      "Угрожает Пугачёву"
+    ],
+    correct: 0
+  }
+];
+
+function shuffle(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
+function loadQuestion() {
+
+    if (!gameStarted) return;
+
+    const q = questions[questionIndex % questions.length];
+
+    document.getElementById("blueQuestion").textContent = q.question;
+    document.getElementById("redQuestion").textContent = q.question;
+
+    fillOptions("blue", q);
+    fillOptions("red", q);
+}
+
+function fillOptions(team, q) {
+    const box = document.getElementById(team + "Options");
+    box.innerHTML = "";
+
+    let randomized = q.options.map((o, i) => ({text: o, id: i}));
+    randomized = shuffle(randomized);
+
+    randomized.forEach((opt) => {
+        let btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt.text;
+
+        btn.onclick = () => handleAnswer(team, opt.id, q.correct);
+
+        box.appendChild(btn);
+    });
+}
+
+/* ------------------------- ОТВЕТЫ ------------------------- */
+
+function handleAnswer(team, chosen, correct) {
+
+    const optionsBox = document.getElementById(team + "Options");
+    const buttons = optionsBox.querySelectorAll(".option");
+
+    buttons.forEach(b => b.onclick = null);
+
+    let isCorrect = chosen === correct;
+
+    if (isCorrect) {
+        buttons.forEach(b => {
+            if (b.textContent === questions[questionIndex].options[correct]) {
+                b.classList.add("correct");
+            }
+        });
+        jump(team);
+        if (team === "blue") blueScore++;
+        else redScore++;
+        moveRacer(team);
+    } else {
+        buttons.forEach(b => {
+            if (b.textContent === questions[questionIndex].options[correct]) {
+                b.classList.add("correct");
+            }
+        });
+    }
+
+    updateScores();
+
+    if (blueScore >= maxScore || redScore >= maxScore) {
+        announceWinner();
+        return;
+    }
+
+    setTimeout(() => {
+        questionIndex++;
+        loadQuestion();
+    }, 900);
+}
+
+/* ------------------------- ПОБЕДИТЕЛЬ ------------------------- */
+
+function announceWinner() {
+    let winner =
+        blueScore > redScore ? "СИНЯЯ команда!" :
+        redScore > blueScore ? "КРАСНАЯ команда!" :
+        "Ничья!";
+
+    alert("🏆 Победитель: " + winner);
+
+    gameStarted = false;
+}
+
+/* ------------------------- ПРЫЖОК ------------------------- */
+
+function jump(team) {
+    let img = document.getElementById(team + "Img");
+
+    img.src = team === "blue" ? "blue_hop.png" : "red_hop.png";
+
+    setTimeout(() => {
+        img.src = team === "blue" ? "blue_stand.png" : "red_stand.png";
+    }, 650);
+}
+
+/* ------------------------- ДВИЖЕНИЕ ------------------------- */
+
+function moveRacer(team) {
+    const racer = document.getElementById(team + "Racer");
+    const score = team === "blue" ? blueScore : redScore;
+
+    let maxPos = 650 - 120;
+    let progress = (score / maxScore) * maxPos;
+
+    racer.style.left = progress + "px";
+}
+
+function updateScores() {
+    document.getElementById("blueScore").textContent = `Позиция: ${blueScore}/${maxScore}`;
+    document.getElementById("redScore").textContent = `Позиция: ${redScore}/${maxScore}`;
+}
+
+/* ------------------------- ОТСЧЁТ ------------------------- */
+
+function startCountdown() {
+    let cd = document.getElementById("countdown");
+    cd.style.display = "block";
+
+    let n = 3;
+    cd.textContent = n;
+
+    let interval = setInterval(() => {
+        n--;
+        if (n <= 0) {
+            cd.textContent = "СТАРТ!";
+        } else {
+            cd.textContent = n;
+        }
+    }, 1000);
+
+    setTimeout(() => {
+        clearInterval(interval);
+        cd.style.display = "none";
+        gameStarted = true;
+        loadQuestion();
+    }, 3500);
+}
+
+startCountdown();
+
+</script>
+
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+
+
+
+
+</body></html>
